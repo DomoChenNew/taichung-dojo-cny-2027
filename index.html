@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>2027 台中道館｜新春闖關互動控制台</title>
+<style>
+  :root {
+    --red: #B91C1C;
+    --red-dark: #861212;
+    --navy: #1A2F48;
+    --navy-light: #27486B;
+    --cream: #F5ECD8;
+    --cream-light: #FAF3E3;
+    --gold: #D9A438;
+    --gold-light: #F2CE6D;
+    --ink: #2A1916;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    min-height: 100vh;
+    font-family: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", "Hiragino Sans GB", sans-serif;
+    background: radial-gradient(circle at 50% 25%, #FAF3E3 0%, #EFE2C6 65%, #DFCCA6 100%);
+    color: var(--ink);
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Corner paper-cut ornaments */
+  .corner {
+    position: fixed;
+    width: 64px;
+    height: 64px;
+    pointer-events: none;
+    z-index: 1;
+    opacity: 0.85;
+  }
+  .corner-tl { top: 10px; left: 10px; }
+  .corner-tr { top: 10px; right: 10px; transform: scaleX(-1); }
+  .corner-bl { bottom: 10px; left: 10px; transform: scaleY(-1); }
+  .corner-br { bottom: 10px; right: 10px; transform: scale(-1, -1); }
+
+  header {
+    position: relative;
+    z-index: 2;
+    padding: 18px 28px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    border-bottom: 3px solid rgba(185, 28, 28, 0.25);
+    background: rgba(250, 243, 227, 0.82);
+    backdrop-filter: blur(6px);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .brand-badge {
+    background: var(--red);
+    color: var(--gold-light);
+    font-weight: 900;
+    font-size: 16px;
+    padding: 7px 16px;
+    border: 2px solid var(--gold);
+    border-radius: 6px;
+    letter-spacing: 2px;
+    box-shadow: 0 4px 10px rgba(134, 18, 18, 0.22);
+  }
+  .brand-title {
+    font-size: 24px;
+    font-weight: 900;
+    color: var(--navy);
+    letter-spacing: 1px;
+  }
+  .brand-sub {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--red);
+    margin-top: 2px;
+  }
+
+  .shortcut-hint {
+    font-size: 13px;
+    color: #5A4638;
+    font-weight: 700;
+    background: #FFFFFF;
+    border: 2px solid rgba(26, 47, 72, 0.18);
+    padding: 6px 14px;
+    border-radius: 8px;
+  }
+  .kbd {
+    display: inline-block;
+    background: var(--navy);
+    color: #fff;
+    padding: 1px 7px;
+    border-radius: 4px;
+    font-size: 12px;
+    margin: 0 2px;
+    font-family: ui-monospace, Menlo, monospace;
+  }
+
+  main {
+    position: relative;
+    z-index: 2;
+    flex: 1;
+    width: 100%;
+    max-width: 1360px;
+    margin: 0 auto;
+    padding: 18px 24px 28px;
+    display: grid;
+    grid-template-columns: 1fr 404px;
+    gap: 22px;
+    align-items: start;
+  }
+
+  /* Video Stage */
+  .stage-card {
+    background: #141820;
+    border: 5px solid var(--navy);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 18px 40px rgba(42, 25, 22, 0.26), 8px 8px 0 rgba(185, 28, 28, 0.22);
+    display: flex;
+    flex-direction: column;
+  }
+
+  .stage-header {
+    background: var(--navy);
+    color: var(--cream);
+    padding: 12px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .now-playing {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 19px;
+    font-weight: 900;
+    letter-spacing: 1px;
+  }
+  .status-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #9CA3AF;
+    flex-shrink: 0;
+  }
+  .status-dot.playing {
+    background: #22C55E;
+    box-shadow: 0 0 10px #22C55E;
+    animation: pulse 1.2s infinite;
+  }
+  .status-dot.paused {
+    background: var(--gold-light);
+  }
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.3); opacity: 0.7; }
+  }
+
+  .stage-time {
+    font-family: ui-monospace, Menlo, monospace;
+    font-size: 15px;
+    color: var(--gold-light);
+    font-weight: 700;
+  }
+
+  .video-wrap {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: #0F1218;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  video#player {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    background: #0F1218;
+  }
+
+  .idle-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 32px;
+    background: radial-gradient(circle, rgba(26,47,72,0.92), rgba(15,18,24,0.98));
+    color: var(--cream);
+    pointer-events: none;
+  }
+  .idle-overlay.hidden { display: none; }
+  .idle-icon { font-size: 56px; margin-bottom: 12px; }
+  .idle-title { font-size: 28px; font-weight: 900; color: var(--gold-light); letter-spacing: 2px; }
+  .idle-sub { font-size: 17px; color: #E2D6BE; margin-top: 8px; }
+
+  .transport-bar {
+    background: #1B2430;
+    padding: 12px 18px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .ctrl-btn {
+    border: 2px solid rgba(255,255,255,0.22);
+    background: var(--navy-light);
+    color: #fff;
+    padding: 10px 18px;
+    border-radius: 8px;
+    font-size: 16px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: transform 0.08s, background 0.15s;
+    white-space: nowrap;
+  }
+  .ctrl-btn:hover { background: var(--red); border-color: var(--gold-light); }
+  .ctrl-btn:active { transform: scale(0.97); }
+  .ctrl-btn.primary {
+    background: var(--red);
+    border-color: var(--gold);
+    min-width: 118px;
+  }
+  .ctrl-btn.primary:hover { background: #D12525; }
+
+  #scrubber {
+    flex: 1;
+    min-width: 140px;
+    accent-color: var(--gold);
+    height: 8px;
+    cursor: pointer;
+  }
+
+  /* Right Panel: Buttons */
+  .panel {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .section-box {
+    background: rgba(255, 252, 246, 0.96);
+    border: 3px solid rgba(127, 17, 17, 0.25);
+    border-radius: 14px;
+    padding: 16px;
+    box-shadow: 0 10px 24px rgba(42, 25, 22, 0.14);
+  }
+  .section-title {
+    font-size: 15px;
+    font-weight: 900;
+    color: var(--navy);
+    letter-spacing: 1px;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .section-title .tag {
+    font-size: 12px;
+    background: var(--cream);
+    color: var(--red);
+    padding: 2px 8px;
+    border-radius: 99px;
+    font-weight: 800;
+  }
+
+  .game-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .game-btn {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 16px;
+    border-radius: 11px;
+    border: 3px solid rgba(26, 47, 72, 0.2);
+    background: #FFFFFF;
+    color: var(--ink);
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.14s ease;
+    box-shadow: 0 4px 10px rgba(42, 25, 22, 0.06);
+  }
+  .game-btn:hover {
+    border-color: var(--red);
+    transform: translateY(-1px);
+    box-shadow: 0 8px 16px rgba(185, 28, 28, 0.14);
+  }
+  .game-btn.active {
+    background: var(--navy);
+    color: #fff;
+    border-color: var(--gold);
+    box-shadow: 0 8px 18px rgba(26, 47, 72, 0.28);
+  }
+  .game-btn.active .g-num {
+    background: var(--gold);
+    color: var(--ink);
+  }
+  .game-btn.active .g-sub {
+    color: #E6DAC0;
+  }
+
+  .g-num {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    background: var(--red);
+    color: #fff;
+    font-size: 20px;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .g-text { flex: 1; min-width: 0; }
+  .g-title { font-size: 20px; font-weight: 900; line-height: 1.2; }
+  .g-sub { font-size: 13px; color: #6B5D51; font-weight: 700; margin-top: 3px; }
+  .g-state {
+    font-size: 13px;
+    font-weight: 900;
+    padding: 4px 9px;
+    border-radius: 6px;
+    background: rgba(217, 164, 56, 0.2);
+    color: var(--red);
+    flex-shrink: 0;
+  }
+  .game-btn.active .g-state {
+    background: rgba(242, 206, 109, 0.22);
+    color: var(--gold-light);
+  }
+
+  /* Special prominent Game 4 Activity Music Button */
+  .music-btn {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 18px 18px;
+    border-radius: 12px;
+    border: 4px solid var(--gold);
+    background: linear-gradient(135deg, #B91C1C 0%, #861212 100%);
+    color: #FFFFFF;
+    cursor: pointer;
+    text-align: left;
+    box-shadow: 0 10px 22px rgba(134, 18, 18, 0.3);
+    transition: transform 0.1s, box-shadow 0.15s;
+  }
+  .music-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 14px 26px rgba(134, 18, 18, 0.38);
+  }
+  .music-btn:active { transform: scale(0.98); }
+  .music-btn.playing {
+    background: linear-gradient(135deg, #166534 0%, #14532D 100%);
+    border-color: #86EFAC;
+    box-shadow: 0 10px 24px rgba(22, 101, 52, 0.36);
+  }
+  .m-left { display: flex; align-items: center; gap: 12px; }
+  .m-icon { font-size: 32px; line-height: 1; }
+  .m-title { font-size: 19px; font-weight: 900; letter-spacing: 0.5px; white-space: nowrap; }
+  .m-sub { font-size: 13px; color: #FDE68A; font-weight: 700; margin-top: 3px; }
+  .m-pill {
+    background: rgba(255,255,255,0.2);
+    padding: 6px 12px;
+    border-radius: 99px;
+    font-size: 14px;
+    font-weight: 900;
+    white-space: nowrap;
+  }
+
+  .music-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .music-actions button {
+    flex: 1;
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 2px solid rgba(26,47,72,0.2);
+    background: #fff;
+    color: var(--navy);
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .music-actions button:hover {
+    background: var(--cream);
+    border-color: var(--red);
+    color: var(--red);
+  }
+
+  @media (max-width: 980px) {
+    main {
+      grid-template-columns: 1fr;
+      padding: 14px;
+    }
+    .shortcut-hint { display: none; }
+  }
+</style>
+</head>
+<body>
+
+  <!-- Decorative window-flower corners -->
+  <svg class="corner corner-tl" viewBox="0 0 110 110"><path d="M0,0 L110,0 L110,16 L16,16 L16,110 L0,110 Z" fill="#B91C1C"/><path d="M22,22 L76,22 L76,34 L34,34 L34,76 L22,76 Z" fill="#D9A438"/><circle cx="52" cy="52" r="8" fill="#B91C1C"/></svg>
+  <svg class="corner corner-tr" viewBox="0 0 110 110"><path d="M0,0 L110,0 L110,16 L16,16 L16,110 L0,110 Z" fill="#B91C1C"/><path d="M22,22 L76,22 L76,34 L34,34 L34,76 L22,76 Z" fill="#D9A438"/><circle cx="52" cy="52" r="8" fill="#B91C1C"/></svg>
+  <svg class="corner corner-bl" viewBox="0 0 110 110"><path d="M0,0 L110,0 L110,16 L16,16 L16,110 L0,110 Z" fill="#B91C1C"/><path d="M22,22 L76,22 L76,34 L34,34 L34,76 L22,76 Z" fill="#D9A438"/><circle cx="52" cy="52" r="8" fill="#B91C1C"/></svg>
+  <svg class="corner corner-br" viewBox="0 0 110 110"><path d="M0,0 L110,0 L110,16 L16,16 L16,110 L0,110 Z" fill="#B91C1C"/><path d="M22,22 L76,22 L76,34 L34,34 L34,76 L22,76 Z" fill="#D9A438"/><circle cx="52" cy="52" r="8" fill="#B91C1C"/></svg>
+
+  <header>
+    <div class="brand">
+      <div class="brand-badge">2027 台中道館</div>
+      <div>
+        <div class="brand-title">新春闖關互動控制台</div>
+        <div class="brand-sub">幸福喜洋洋＿神氣不打羊｜現場選播工具</div>
+      </div>
+    </div>
+    <div class="shortcut-hint">
+      快捷鍵：<span class="kbd">空白鍵</span> 播放／暫停 ・
+      <span class="kbd">1</span>–<span class="kbd">4</span> 選關卡 ・
+      <span class="kbd">5</span> 第四關音樂 ・
+      <span class="kbd">R</span> 從頭播 ・
+      <span class="kbd">F</span> 全螢幕
+    </div>
+  </header>
+
+  <main>
+    <!-- Main Video Stage -->
+    <section class="stage-card">
+      <div class="stage-header">
+        <div class="now-playing">
+          <span class="status-dot" id="status-dot"></span>
+          <span id="now-title">尚未選擇項目</span>
+        </div>
+        <div class="stage-time" id="timecode">00:00 / 00:00</div>
+      </div>
+
+      <div class="video-wrap">
+        <video id="player" playsinline preload="metadata"></video>
+        <div class="idle-overlay" id="idle-overlay">
+          <div class="idle-icon">⚓</div>
+          <div class="idle-title">請選擇右側關卡或活動音樂</div>
+          <div class="idle-sub">按下按鈕立即播放，或按「空白鍵」控制播放／暫停</div>
+        </div>
+      </div>
+
+      <div class="transport-bar">
+        <button class="ctrl-btn primary" id="btn-toggle">▶ 播放</button>
+        <button class="ctrl-btn" id="btn-restart">↻ 從頭播映</button>
+        <input id="scrubber" type="range" min="0" max="100" step="0.05" value="0" />
+        <button class="ctrl-btn" id="btn-mute">🔊 聲音</button>
+        <button class="ctrl-btn" id="btn-full">⛶ 全螢幕</button>
+      </div>
+    </section>
+
+    <!-- Right Selection Panel -->
+    <aside class="panel">
+      <div class="section-box">
+        <div class="section-title">
+          <span>🎮 四關遊戲說明選播</span>
+          <span class="tag">檔案 2–5</span>
+        </div>
+        <div class="game-list" id="game-list"></div>
+      </div>
+
+      <div class="section-box">
+        <div class="section-title">
+          <span>🎵 第四關活動音樂</span>
+          <span class="tag">檔案 1</span>
+        </div>
+        <button class="music-btn" id="btn-music">
+          <div class="m-left">
+            <span class="m-icon" id="music-icon">🎵</span>
+            <div>
+              <div class="m-title">15 秒踏步活動音樂</div>
+              <div class="m-sub" id="music-sub">按一下開始，再按一下暫停</div>
+            </div>
+          </div>
+          <span class="m-pill" id="music-pill">▶ 播放</span>
+        </button>
+        <div class="music-actions">
+          <button id="btn-music-restart">↻ 音樂從頭播</button>
+          <button id="btn-music-stop">■ 停止並歸零</button>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+<script>
+(() => {
+  const ITEMS = [
+    { id: 'g1', num: '01', title: '好運補給站', sub: '水果順序排排看（P1OK2）', src: 'videos/g1.mp4', kind: 'game', key: '1' },
+    { id: 'g2', num: '02', title: '羊羊登船',   sub: '借順風趕紙羊（P2）',     src: 'videos/g2.mp4', kind: 'game', key: '2' },
+    { id: 'g3', num: '03', title: '神氣掌舵',   sub: '手掌輕拍／圓圈握拳（P3）', src: 'videos/g3.mp4', kind: 'game', key: '3' },
+    { id: 'g4', num: '04', title: '滿載而歸',   sub: '戴眼罩踏步定格（P4ok）',  src: 'videos/g4.mp4', kind: 'game', key: '4' },
+  ];
+  const MUSIC = { id: 'music_g4', title: '第四關活動音樂（15秒E1）', src: 'videos/music_g4.mp4', kind: 'music' };
+
+  const player = document.getElementById('player');
+  const idleOverlay = document.getElementById('idle-overlay');
+  const statusDot = document.getElementById('status-dot');
+  const nowTitle = document.getElementById('now-title');
+  const timecode = document.getElementById('timecode');
+  const scrubber = document.getElementById('scrubber');
+  const btnToggle = document.getElementById('btn-toggle');
+  const btnRestart = document.getElementById('btn-restart');
+  const btnMute = document.getElementById('btn-mute');
+  const btnFull = document.getElementById('btn-full');
+  const btnMusic = document.getElementById('btn-music');
+  const musicIcon = document.getElementById('music-icon');
+  const musicSub = document.getElementById('music-sub');
+  const musicPill = document.getElementById('music-pill');
+  const btnMusicRestart = document.getElementById('btn-music-restart');
+  const btnMusicStop = document.getElementById('btn-music-stop');
+  const gameList = document.getElementById('game-list');
+
+  let current = null;
+  let isSeeking = false;
+
+  const fmt = sec => {
+    if (!Number.isFinite(sec) || sec < 0) return '00:00';
+    const m = Math.floor(sec / 60);
+    const s = Math.floor(sec % 60);
+    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  };
+
+  // Build 4 game buttons
+  ITEMS.forEach(item => {
+    const b = document.createElement('button');
+    b.className = 'game-btn';
+    b.dataset.id = item.id;
+    b.innerHTML = `
+      <span class="g-num">${item.num}</span>
+      <span class="g-text">
+        <div class="g-title">${item.title}</div>
+        <div class="g-sub">${item.sub}</div>
+      </span>
+      <span class="g-state" data-state="${item.id}">選播</span>
+    `;
+    b.onclick = () => selectAndToggle(item);
+    gameList.appendChild(b);
+  });
+
+  function updateUI() {
+    const playing = !player.paused && !player.ended && !!current;
+    btnToggle.textContent = playing ? '❚❚ 暫停' : '▶ 播放';
+    statusDot.className = 'status-dot' + (current ? (playing ? ' playing' : ' paused') : '');
+    if (current) {
+      nowTitle.textContent = current.kind === 'music'
+        ? current.title
+        : `第 ${current.num} 關｜${current.title}`;
+      idleOverlay.classList.add('hidden');
+    } else {
+      nowTitle.textContent = '尚未選擇項目';
+      idleOverlay.classList.remove('hidden');
+    }
+
+    // Game buttons state
+    document.querySelectorAll('.game-btn').forEach(btn => {
+      const id = btn.dataset.id;
+      const isCur = current && current.id === id;
+      btn.classList.toggle('active', isCur);
+      const st = btn.querySelector(`[data-state="${id}"]`);
+      if (isCur) st.textContent = playing ? '播放中' : '已暫停';
+      else st.textContent = '選播';
+    });
+
+    // Dedicated music button state
+    const isMusic = current && current.id === MUSIC.id;
+    btnMusic.classList.toggle('playing', isMusic && playing);
+    if (isMusic && playing) {
+      musicIcon.textContent = '🎶';
+      musicSub.textContent = '音樂播放中…再按一下暫停';
+      musicPill.textContent = '❚❚ 暫停';
+    } else if (isMusic) {
+      musicIcon.textContent = '⏸️';
+      musicSub.textContent = '已暫停…再按一下繼續播放';
+      musicPill.textContent = '▶ 繼續';
+    } else {
+      musicIcon.textContent = '🎵';
+      musicSub.textContent = '按一下開始，再按一下暫停';
+      musicPill.textContent = '▶ 播放';
+    }
+
+    const dur = player.duration || 0;
+    const cur = player.currentTime || 0;
+    timecode.textContent = `${fmt(cur)} / ${fmt(dur)}`;
+    if (!isSeeking && dur > 0) {
+      scrubber.value = (cur / dur) * 100;
+    }
+  }
+
+  function loadAndPlay(item, restart = true) {
+    const switching = !current || current.id !== item.id;
+    current = item;
+    if (switching) {
+      player.src = item.src;
+      player.load();
+    } else if (restart || player.ended) {
+      player.currentTime = 0;
+    }
+    player.play().catch(() => {});
+    updateUI();
+  }
+
+  function selectAndToggle(item) {
+    if (current && current.id === item.id) {
+      togglePlayPause();
+    } else {
+      loadAndPlay(item, true);
+    }
+  }
+
+  function togglePlayPause() {
+    if (!current) {
+      loadAndPlay(ITEMS[0], true);
+      return;
+    }
+    if (player.paused || player.ended) {
+      if (player.ended) player.currentTime = 0;
+      player.play().catch(() => {});
+    } else {
+      player.pause();
+    }
+    updateUI();
+  }
+
+  function restartCurrent() {
+    if (!current) return;
+    player.currentTime = 0;
+    player.play().catch(() => {});
+    updateUI();
+  }
+
+  // Event bindings
+  btnToggle.onclick = togglePlayPause;
+  btnRestart.onclick = restartCurrent;
+
+  btnMusic.onclick = () => selectAndToggle(MUSIC);
+  btnMusicRestart.onclick = () => loadAndPlay(MUSIC, true);
+  btnMusicStop.onclick = () => {
+    if (!current || current.id !== MUSIC.id) {
+      current = MUSIC;
+      player.src = MUSIC.src;
+    }
+    player.pause();
+    player.currentTime = 0;
+    updateUI();
+  };
+
+  btnMute.onclick = () => {
+    player.muted = !player.muted;
+    btnMute.textContent = player.muted ? '🔇 靜音' : '🔊 聲音';
+  };
+
+  btnFull.onclick = () => {
+    const wrap = document.querySelector('.video-wrap');
+    if (!document.fullscreenElement) {
+      (wrap.requestFullscreen || wrap.webkitRequestFullscreen)?.call(wrap);
+    } else {
+      (document.exitFullscreen || document.webkitExitFullscreen)?.call(document);
+    }
+  };
+
+  scrubber.addEventListener('input', () => {
+    isSeeking = true;
+    const dur = player.duration || 0;
+    if (dur > 0) player.currentTime = (parseFloat(scrubber.value) / 100) * dur;
+    updateUI();
+  });
+  scrubber.addEventListener('change', () => { isSeeking = false; });
+
+  player.addEventListener('play', updateUI);
+  player.addEventListener('pause', updateUI);
+  player.addEventListener('ended', updateUI);
+  player.addEventListener('loadedmetadata', updateUI);
+  player.addEventListener('timeupdate', updateUI);
+
+  // Keyboard shortcuts (Space = play/pause!)
+  window.addEventListener('keydown', e => {
+    if (['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+    if (e.code === 'Space') {
+      e.preventDefault();
+      togglePlayPause();
+    } else if (e.key === '1') {
+      selectAndToggle(ITEMS[0]);
+    } else if (e.key === '2') {
+      selectAndToggle(ITEMS[1]);
+    } else if (e.key === '3') {
+      selectAndToggle(ITEMS[2]);
+    } else if (e.key === '4') {
+      selectAndToggle(ITEMS[3]);
+    } else if (e.key === '5' || e.key.toLowerCase() === 'm') {
+      selectAndToggle(MUSIC);
+    } else if (e.key.toLowerCase() === 'r') {
+      restartCurrent();
+    } else if (e.key.toLowerCase() === 'f') {
+      btnFull.click();
+    }
+  });
+
+  updateUI();
+})();
+</script>
+</body>
+</html>
